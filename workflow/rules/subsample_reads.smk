@@ -278,7 +278,7 @@ rule combine_subsampled_coverage:
 
 rule combined_subsampled_variants:
     input:
-        summaries = expand( "intermediates/subsampled_variants/{sample}.{reads}.{trial}.summary.txt", sample=SAMPLES, reads=[1_000_000], trial=range(1) )
+        summaries = expand( "intermediates/subsampled_variants/{sample}.{reads}.{trial}.summary.txt", sample=SAMPLES, reads=[1_000_000, 5_000_000], trial=range(1) )
     output:
         variant_report = "results/variants_subsample.csv"
     shell:
