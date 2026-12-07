@@ -29,7 +29,8 @@ rule all:
         bracken_report = "results/reports/bracken2_reports.csv",
         variant_report = "results/variants_subsample.csv",
         vibecheck_results = "results/lineage_subsample.csv",
-        depths = expand( "intermediates/depth/{sample}.depth", sample=SAMPLES )    
+        depths = expand( "intermediates/depth/{sample}.depth", sample=SAMPLES ),
+        assembly_comparison = "results/reports/consensus_distances_basic.csv"
     output:
         final = touch( "filter.complete" )
 
@@ -51,3 +52,4 @@ include: "rules/reference-assembly.smk"
 #include: "rules/denovo.smk"
 include: "rules/metagenomic.smk"
 include: "rules/subsample_reads.smk"
+include: "rules/basic-reference.smk"
