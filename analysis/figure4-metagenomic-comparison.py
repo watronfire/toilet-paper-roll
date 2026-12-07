@@ -11,7 +11,7 @@ def _():
     import matplotlib.pyplot as plt
     from matplotlib.lines import Line2D
     import matplotlib.ticker as mticker
-    from utils import setup_plotting_standards, basic_formatting, get_sample_types
+    from utils import setup_plotting_standards, basic_formatting, get_sample_types, get_samples
     import numpy as np
     import seaborn as sns
     from scipy.spatial import distance
@@ -20,7 +20,7 @@ def _():
 
     sample_type_order, sample_type_long_dict, sample_type_display_dict = get_sample_types()
 
-    samples = pd.read_csv( "resources/samples.csv" )
+    samples = get_samples()
     return (
         Line2D,
         basic_formatting,
@@ -38,7 +38,7 @@ def _():
 @app.cell
 def _(pd, samples):
     bra = pd.read_csv( "results/reports/bracken2_reports.csv" )
-    bra = bra.merge( samples, on="cell", how="left" )
+    bra = bra.merge( samples, on="cell", how="inner" )
     return (bra,)
 
 
@@ -46,7 +46,7 @@ def _(pd, samples):
 def _(bra, np, samples):
     shannon = bra.groupby( "cell" ).apply( lambda x: -np.sum(x["fraction_total_reads"] *  np.log( x["fraction_total_reads"])) )
     shannon = shannon.reset_index().rename( columns={0:"shannon"} )
-    shannon = shannon.merge( samples, on="cell" )
+    shannon = shannon.merge( samples, on="cell", how="inner" )
     shannon
     return (shannon,)
 
@@ -106,13 +106,15 @@ def _(
 
         basic_formatting(
             _ax,
-            ylabel="Shannon index\n(Higher is more diverse)",
             ylims=(-0.1, 5.1),
             xsize=14,
             ysize=14,
             spines=[],
         )
-    
+
+        _fig.supylabel( "Shannon index", fontweight=300, fontsize=14, y=0.56, x=0.07, ha='center' )
+        _ax.set_ylabel( "(Higher is more diverse)", fontweight=300, fontsize=10 )
+
         _ax.tick_params(axis="both", which="both", size=0)
         _ax.label_outer()
         _ax.set_xlabel( _label, fontsize=14, fontweight="medium" )
@@ -159,13 +161,15 @@ def _(basic_formatting, bra, distance, np, pd, plt, sns):
     basic_formatting(
         ax, 
         xlabel="Sample", 
-        ylabel="Bray-Curtis distance\n(Lower is more similar)", 
         xlims=(-0.5,len(all_samples)-0.5), 
         ylims=(-0.01,1.01), 
         spines=[],
         xsize=14,
         ysize=14,
     )
+
+    fig.supylabel( "Bray-Curtis distance", fontweight=300, fontsize=14, y=0.55, x=0.07, ha='center' )
+    ax.set_ylabel( "(Lower is more similar)", fontweight=300, fontsize=10 )
 
     plt.tight_layout()
     plt.savefig( "analysis/plots/figure4-distance.pdf" )
@@ -174,17 +178,17 @@ def _(basic_formatting, bra, distance, np, pd, plt, sns):
 
 
 @app.cell
+def _(all_bc, sample_type_order):
+    all_bc.mean( axis=1 ).reset_index().rename(columns={0 : "mean_dist" } ).pivot_table( index="stA", columns="stB", values="mean_dist" ).reindex( index=sample_type_order, columns=sample_type_order )
+    return
+
+
+@app.cell
 def _(all_bc, plt, sample_type_order, sns):
     sns.heatmap( all_bc.mean( axis=1 ).reset_index().rename(columns={0 : "mean_dist" } ).pivot_table( index="stA", columns="stB", values="mean_dist" ).reindex( index=sample_type_order, columns=sample_type_order ), vmin=0, vmax=1, cmap="magma_r" )
     #plt.tight_layout()
     plt.savefig( "analysis/plots/unknown-bray-curtis-distance.pdf" )
     plt.show()
-    return
-
-
-@app.cell
-def _(plt):
-    plt.get_cmap()
     return
 
 
@@ -243,12 +247,12 @@ def _(
             _ax.pie( values, colors=cmap )
             _ax.set_ylim(-1,1)
             _ax.set_xlim(-1,1)
-        
+
     for _ax, _sample in zip( _axes[0], all_samples ):
-        _ax.set_title( _sample[2:4], fontsize=10, va="center" )
+        _ax.set_title( _sample[2:4], fontsize=10, fontweight=300, va="center" )
     for row, st in zip( _axes, sample_type_order ):
         row[0].set_ylabel( sample_type_display_dict[st], fontsize=12, rotation="horizontal", ha="right", va="center"  )
-    
+
     legend = [
         Line2D([0], [0], linestyle='none', marker='s', color=color, markeredgecolor="black", markeredgewidth=1, label=label, markersize=10 ) for color, label in zip( cmap, pt_reads.columns )
     ]
@@ -259,11 +263,28 @@ def _(
     plt.tight_layout(h_pad=0.0, w_pad=0.1)
     plt.savefig("analysis/plots/figureSX-metagenomic-profile.pdf", bbox_inches="tight" )
     plt.show()
-    return
+    return (pt_reads,)
 
 
 @app.cell
-def _():
+def _(bra):
+    pt_norm = bra.pivot_table( index="name", columns="cell", values="new_est_reads", fill_value=0 ).T.apply( lambda x: x/x.sum(), axis=1 )
+    return (pt_norm,)
+
+
+@app.cell
+def _(pd, pt_norm, pt_reads, sample_type_order, samples):
+    st_top = list()
+    for _st in sample_type_order:
+
+        st_cells = [i for i in samples.loc[samples["sample_type"]==_st, "cell"].to_list() if i in pt_reads.index]
+
+        _top = pt_norm.loc[st_cells].mean().sort_values(ascending=False ).head(10)
+        _top.name = _st
+        st_top.append( _top )
+
+    st_top = pd.concat( st_top, axis=1 )
+    st_top 
     return
 
 

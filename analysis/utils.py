@@ -174,3 +174,19 @@ def get_sample_types():
   }
   return sample_type_order, sample_type_long_dict, sample_type_display_dict
 
+def get_samples( threshold : int = 250_000 ):
+  loc = "resources/samples.csv"
+  samples = pd.read_csv( loc )
+  dups = samples.duplicated( subset=["sample", "sample_type"], keep=False )
+  drops = dups & ( samples["sample_type"] == "WS_RDT" ) & ( samples["sequencing_run"] == "Filter_Paper_Sequencing_Run_1_061325" )
+  samples = samples.loc[~drops]
+
+  reads = pd.read_csv( "results/reports/qc_report_data/multiqc_general_stats.txt", usecols=["Sample","fastp-filtering_result_passed_filter_reads"], sep="\t" )
+  reads = reads.rename( columns={"Sample" : "cell", "fastp-filtering_result_passed_filter_reads" : "total_reads"} )
+  samples = samples.merge(reads, on="cell", how="left" )
+  
+  if threshold > 0:
+    samples = samples.loc[samples["total_reads"]>=threshold]
+
+  return samples
+  
