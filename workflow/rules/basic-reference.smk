@@ -110,8 +110,8 @@ use rule calculate_consensus_distance as calculate_consensus_distance_basic with
     params:
         script = "workflow/scripts/mask_fasta.py"
 
-use rule rule combine_consensus_distances as combine_consensus_distances_basic:
+use rule combine_consensus_distances as combine_consensus_distances_basic with:
     input:
-        distances = expand( "intermediates/distances_basic/{og}.distance.csv", og=ORIGINAL_SAMPLES )
+        distances = expand( "intermediates/distances_basic/{og}.distance.csv", og=COMPARISON_OGS )
     output:
         distances = "results/reports/consensus_distances_basic.csv"
