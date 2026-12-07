@@ -178,6 +178,30 @@ rule generate_low_coverage_mask:
         """
 
 
+rule calculate_relative_depth:
+    input:
+        depths = expand( "intermediates/depth/{sample}.depth", sample=SAMPLES )
+    params:
+        window_size = 10000
+    output:
+        relative_depth = "results/depth.csv.gz"
+    run:
+        import pandas as pd
+        import os
+        import numpy as np
+
+        depths = list()
+        for idx, f in enumerate( input.depths ):
+            fname = os.path.basename( f ).split( "." )[0]
+            depth = pd.read_csv( f, sep="\t", header=None, names=["chrom", "pos", fname] )
+            depth[fname] = depth[fname] / depth[fname].sum()
+            depth["bin"] = np.floor(depth["pos"] / params.window_size )
+            depth = depth.groupby( ["chrom","bin"] )[fname].median()
+            depths.append( depth )
+
+        depths = pd.concat( depths, axis=1, ignore_index=False )
+        depths.to_csv( output.relative_depth )
+
 
 rule call_variants_from_alignment:
     message: "Call variants from alignment for {wildcards.sample} using bcftools."

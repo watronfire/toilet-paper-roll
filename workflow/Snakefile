@@ -29,7 +29,8 @@ rule all:
         bracken_report = "results/reports/bracken2_reports.csv",
         variant_report = "results/variants_subsample.csv",
         vibecheck_results = "results/lineage_subsample.csv",
-        depths = expand( "intermediates/depth/{sample}.depth", sample=SAMPLES )    
+        depths = expand( "intermediates/depth/{sample}.depth", sample=SAMPLES ),
+        relative_depth = "results/depth.csv.gz" 
     output:
         final = touch( "filter.complete" )
 
