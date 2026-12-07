@@ -6,7 +6,7 @@
 # parameters, so differences between the two consensus genomes are attributable
 # to the de novo + taxonomic filtering steps alone.
 
-COMPARISON_OGS = ["FP06", "FP09", "FP10"]
+COMPARISON_OGS = ["FP06", "FP08", "FP17"]
 _unknown = [og for og in COMPARISON_OGS if og not in ORIGINAL_SAMPLES]
 if _unknown:
     raise ValueError( f"assembly_comparison.samples contains unknown original samples: {_unknown}" )
@@ -102,7 +102,7 @@ use rule call_consensus as call_consensus_basic with:
 use rule calculate_consensus_distance as calculate_consensus_distance_basic with:
     input:
         consensus_sequences = lambda wildcards: expand( "results/consensus_basic/{sample}.consensus.fasta", sample=ORIGINAL_SAMPLES[wildcards.og] ),
-        mask = MASK_BED
+        mask = "resources/empty.bed"
     output:
         alignment = temp( "intermediates/tmp_basic/{og}.alignment.fasta" ),
         masked_alignment = temp( "intermediates/tmp_basic/{og}.masked-alignment.fasta" ),
