@@ -11,7 +11,7 @@ def _():
     import matplotlib.pyplot as plt
     from matplotlib.lines import Line2D
     import matplotlib.ticker as mticker
-    from utils import setup_plotting_standards, basic_formatting, get_sample_types
+    from utils import setup_plotting_standards, basic_formatting, get_sample_types, get_samples
     import numpy as np
     import seaborn as sns
 
@@ -19,7 +19,7 @@ def _():
 
     sample_type_order, sample_type_long_dict, sample_type_display_dict = get_sample_types()
 
-    samples = pd.read_csv( "resources/samples.csv" )
+    samples = get_samples(threshold=0)
     return (
         Line2D,
         basic_formatting,
@@ -36,7 +36,7 @@ def _():
 @app.cell
 def _(pd, samples):
     krak = pd.read_csv( "results/reports/kraken2_reports.csv" )
-    krak = krak.merge( samples, on="cell", how="left" )
+    krak = krak.merge( samples, on="cell", how="inner" )
 
     krak["total_reads"] = krak["classified"] + krak["unclassified"]
     krak["fraction_unclassified"] = krak["unclassified"] / krak["total_reads"]
@@ -65,10 +65,10 @@ def _(
     _fig, _axes = plt.subplots( dpi=200, figsize=(5,7), nrows=3, height_ratios=[4,2,4], sharex=True )
 
     cmap={
-        "fraction_vibrio" : "#66c4ac",
-        "fraction_human" : "#9ed1f1",
+        "fraction_vibrio" : "#e78ac3", #"#66c4ac",
+        "fraction_human" : "#ffd92f", #"#9ed1f1",
         "fraction_unclassified" : "gainsboro", 
-        "Other" : "#E69F00" 
+        "Other" : "#a6d854", #"#E69F00" 
     } 
 
     _col_config = [
@@ -88,14 +88,14 @@ def _(
                     _ax.barh( _position, _data[_column], left=_bottom, height=_width, color=cmap[_column], zorder=10, align="edge" )
                     _bottom += _data[_column]
                 _ax.barh( _position, 1-_bottom, left=_bottom, color=cmap["Other"], height=_width, zorder=10, align="edge")
-        
+
         for _idx in range( 1, len( _sample_subset ) ):
             _ax.axhline( _idx-0.04, color="black", linewidth=1, zorder=100 )
-    
+
         _ax.set_xticks(np.arange(0, 1.2, 0.2) )
         _ax.set_xticks(np.arange(0, 1.05, 0.05), minor=True )
         _ax.set_yticks( np.arange( 0.5, len( _sample_subset )+0.5, 1 ), [sample_type_display_dict[i].split( "\n" )[0] for i in _sample_subset] )
-    
+
         basic_formatting( _ax, which="x", xlims=(-0.01,1.02), ylims=(-0.1,len(_sample_subset)), xsize=12, ysize=12, spines=[] )
         _ax.set_ylabel( _x_label, fontweight="medium", )
         _ax.label_outer()

@@ -8,7 +8,7 @@ dependencies:
   - biopython
   - bwa
   - emboss
-  - fastqc
+  - fastp
   - multiqc
   - pandas
   - qualimap
@@ -20,4 +20,4 @@ dependencies:
   - matplotlib
   - kraken2
   - bracken
-  
+  - megahit

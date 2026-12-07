@@ -11,7 +11,7 @@ def _():
     import matplotlib.pyplot as plt
     from matplotlib.lines import Line2D
     import matplotlib.ticker as mticker
-    from utils import setup_plotting_standards, basic_formatting, get_sample_types
+    from utils import setup_plotting_standards, basic_formatting, get_sample_types, get_samples
     import numpy as np
 
     from statsmodels.stats.proportion import proportion_confint
@@ -20,7 +20,7 @@ def _():
 
     sample_type_order, sample_type_long_dict, sample_type_display_dict = get_sample_types()
 
-    samples = pd.read_csv( "resources/samples.csv" )
+    samples = get_samples()
     return (
         basic_formatting,
         mticker,
@@ -37,7 +37,8 @@ def _():
 @app.cell
 def _(pd, proportion_confint, samples):
     rare = pd.read_csv( "results/coverage_subsample.csv", header=None, names=["cell","reads", "coverage", "median_depth"])
-    rare = rare.merge( samples, on="cell", how="left" )
+    rare = rare.merge( samples, on="cell", how="inner" )
+    rare = rare.loc[rare["reads"]<rare["total_reads"]]
     success_per_reads = rare.groupby( ["reads","sample_type"] ).agg( success=("coverage", lambda x: (x > .9).sum()), count=("coverage", "count") )
     success_per_reads["prob"] = success_per_reads["success"] / success_per_reads["count"]
     success_per_reads["lower"], success_per_reads["upper"] = proportion_confint(count=success_per_reads["success"], nobs=success_per_reads["count"], alpha=0.05, method='jeffreys')
@@ -111,7 +112,8 @@ def _(
 @app.cell
 def _(pd, proportion_confint, samples):
     line = pd.read_csv( "results/lineage_subsample.csv" )
-    line = line.merge( samples, on="cell", how="left" )
+    line = line.merge( samples, on="cell", how="inner" )
+    line = line.loc[line["reads"]<line["total_reads"]]
     line = line.loc[line["reads"].isin([100_000,250_000,500_000,1_000_000,2_500_000,5_000_000])].dropna( subset=["correct"] )
 
     line_per_reads = line.groupby( ["reads","sample_type"] ).agg( success=("correct", "sum"), count=("correct", "count") )

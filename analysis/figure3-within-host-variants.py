@@ -12,7 +12,7 @@ def _():
     import matplotlib.pyplot as plt
     from matplotlib.lines import Line2D
     import matplotlib.ticker as mticker
-    from utils import setup_plotting_standards, basic_formatting, get_sample_types
+    from utils import setup_plotting_standards, basic_formatting, get_sample_types, get_samples
     import numpy as np
     from statsmodels.stats.proportion import proportion_confint
     import seaborn as sns
@@ -21,7 +21,7 @@ def _():
 
     sample_type_order, sample_type_long_dict, sample_type_display_dict = get_sample_types()
 
-    samples = pd.read_csv( "resources/samples.csv" )
+    samples = get_samples()
     return (
         basic_formatting,
         mticker,
@@ -38,10 +38,14 @@ def _():
 @app.cell
 def _(pd, samples):
     var = pd.read_csv( "results/variants_subsample.csv", header=None, names=["cell", "reads", "pi", "pi_median", "af", "af_median", "variant_count"] )
-    var = var.merge( samples, on="cell" )
+    # Data contains results from two different subsampling, 1 and 5 million reads. Filter to just the 5 million reads one for now.
+    var = var.sort_values( "reads" ).groupby( "cell" ).last()
+    var = var.merge( samples, on="cell", how="inner" )
     var["reads"] = var["reads"] / 2
     # This sample is probably a non-cholerae vibrio. Should be improved by filtering approach but isn't.
-    var = var.loc[var["cell"]!="plate1-H7"]
+    problem_cells = ["plate1-H7", "plate1-A8"]
+    var = var.loc[~var["cell"].isin( problem_cells )]
+    #var["af"] = var["af"].fillna(0)
     var
     return (var,)
 
@@ -74,9 +78,9 @@ def _(
         {
             "y_var": "variant_count",
             "ylabel": "Within-host variant counts",
-            "ylims": (-1, 40.5),
-            "yticks_major": range(0, 50, 10),
-            "yticks_minor": range(0, 40, 2),
+            "ylims": (-1, 25.5),
+            "yticks_major": range(0, 30, 5),
+            "yticks_minor": range(0, 30, 1),
         },
         {
             "y_var": "af",
@@ -95,17 +99,17 @@ def _(
     ]
 
     # 3. Create a 2x3 subplot grid (sharing y-axis per row)
-    _fig, _axes = plt.subplots(
-        nrows=2,
-        ncols=3,
-        figsize=(8, 7),
-        gridspec_kw={"width_ratios": [4, 2, 4]}
-    )
 
     # 4. Iterate over rows and columns
     for _row_idx, _r_cfg in enumerate(_row_configs):
+        _fig, _axes = plt.subplots(
+            ncols=3,
+            figsize=(8, 3.5),
+            gridspec_kw={"width_ratios": [4, 2, 4]}
+        )
+    
         for _col_idx, _sample_subset, _x_label in _col_config:
-            _ax = _axes[_row_idx, _col_idx]
+            _ax = _axes[_col_idx]
             _subset_data = var[var["sample_type"].isin(_sample_subset)]
 
             # Plot boxplot
@@ -143,11 +147,11 @@ def _(
             _ax.set_yticks(_r_cfg["yticks_major"])
             _ax.set_yticks(_r_cfg["yticks_minor"], minor=True)
             _ax.set_xlabel( _x_label, fontweight="medium" )
+            _ax.set_ylim( _r_cfg["ylims"] )
 
-
-    plt.tight_layout(w_pad=0.5)
-    plt.savefig( "analysis/plots/figure3-within-host-variants.pdf" )
-    plt.show()
+        plt.tight_layout(w_pad=0.5)
+        plt.savefig( f"analysis/plots/figure3-{_r_cfg['y_var']}.pdf" )
+        plt.show()
     return
 
 
