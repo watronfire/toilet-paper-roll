@@ -18,6 +18,9 @@ ORIGINAL_SAMPLES = dict()
 for sample, df in samples.groupby( "sample" ):
     ORIGINAL_SAMPLES[sample] = df["cell"].to_list()
 
+validation_set = pd.read_csv( "resources/posthoc-validation-samples.csv" )
+POSTHOC = validation_set.set_index( "cell" )[["read1", "read2"]].to_dict( orient="index" )
+
 rule all:
     input:
         consensus = expand( "results/consensus/{sample}.consensus.fasta", sample=SAMPLES ),

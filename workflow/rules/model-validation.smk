@@ -79,6 +79,6 @@ use rule calculate_subsampled_depth as calculate_subsampled_depth_posthoc with:
 
 use rule combine_subsampled_coverage as combine_subsampled_coverage_posthoc with:
     input:
-        coverages = expand( "intermediates/subsampled_coverage_posthoc/{sample}.{reads}.{trial}.txt", sample=SAMPLES, reads=READS, trial=range(1) )
+        coverages = expand( "intermediates/subsampled_coverage_posthoc/{sample}.{reads}.{trial}.txt", sample=POSTHOC, reads=[1_000_000], trial=range(1) )
     output:
         coverage_report = "results_posthoc/coverage_subsample.csv"
