@@ -30,8 +30,9 @@ rule all:
         variant_report = "results/variants_subsample.csv",
         vibecheck_results = "results/lineage_subsample.csv",
         depths = expand( "intermediates/depth/{sample}.depth", sample=SAMPLES ),
-        relative_depth = "results/depth.csv.gz", 
-        assembly_comparison = "results/reports/consensus_distances_basic.csv"
+        relative_depth = "results/depth.csv.gz",
+        assembly_comparison = "results/reports/consensus_distances_basic.csv",
+        posthoc_report = "results_posthoc/coverage_subsample.csv"
     output:
         final = touch( "filter.complete" )
 
@@ -54,3 +55,4 @@ include: "rules/reference-assembly.smk"
 include: "rules/metagenomic.smk"
 include: "rules/subsample_reads.smk"
 include: "rules/basic-reference.smk"
+include: "rules/model-validation.smk"
