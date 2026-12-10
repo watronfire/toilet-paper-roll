@@ -6,7 +6,7 @@ use rule fastq as fastq_posthoc with:
         cleaned_r1 = "intermediates/trimmed_reads_posthoc/{sample}_R1.trim.fastq.gz",
         cleaned_r2 = "intermediates/trimmed_reads_posthoc/{sample}_R2.trim.fastq.gz",
         json_report=temp("results/reports_posthoc/fastqc/{sample}_fastp.json"),
-        html_report=temp("results/reports/fastqc_posthoc/{sample}_fastp.html")
+        html_report=temp("results/reports_posthoc/fastqc/{sample}_fastp.html")
 
 
 use rule megahit as megahit_posthoc with:
@@ -34,7 +34,7 @@ use rule map_to_contigs as map_to_contigs_posthoc with:
         reads1 = rules.fastq_posthoc.output.cleaned_r1,
         reads2 = rules.fastq_posthoc.output.cleaned_r2,
     output:
-        alignment = "intermediates/assembly_posthoc/{sample}/{sample}.bam"
+        alignment = "intermediates/contig_alignments_posthoc/{sample}.bam"
 
 
 use rule extract_vibrio_reads_from_contigs as extract_vibrio_reads_from_contigs_posthoc with:
@@ -44,8 +44,8 @@ use rule extract_vibrio_reads_from_contigs as extract_vibrio_reads_from_contigs_
         kraken_results = rules.classify_contigs_posthoc.output.kraken_results,
         kraken_report = rules.classify_contigs_posthoc.output.kraken_report
     output:
-        vibrio_contigs = "intermediates/assembly_posthoc/{sample}/{sample}.vibrio.fasta",
-        vibrio_bed = "intermediates/assembly_posthoc/{sample}/{sample}.vibrio.bed",
+        vibrio_contigs = "intermediates/vibrio_contigs_posthoc/{sample}.vibrio.fasta",
+        vibrio_bed = "intermediates/vibrio_contigs_posthoc/{sample}.vibrio.bed",
         filtered_reads1 = "intermediates/filtered_reads_posthoc/{sample}.R1.fastq.gz",
         filtered_reads2 = "intermediates/filtered_reads_posthoc/{sample}.R2.fastq.gz",
 
